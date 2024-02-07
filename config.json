@@ -33,7 +33,9 @@
       "config" : ["str"]
     },
     "ports": {
-      "8090/tcp" : 8090
+      "8090/tcp" : 8099
     },
-    "map" : ["share:rw"]
+    "map" : ["share:rw"],
+    "ingress": true,
+    "ingress_stream": true
   }
