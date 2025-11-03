@@ -17,6 +17,7 @@ _FILES = [
     'client.key',
     'ta.key'
 ]
+_OVPN = 'client.ovpn'
 
 
 @application.route('/', methods=['GET', 'POST'])
@@ -28,27 +29,37 @@ def root():
 @application.route('/client_cert/', methods=['POST'])
 @application.route('/client_key/', methods=['POST'])
 @application.route('/ta_key/', methods=['POST'])
+@application.route('/upload/', methods=['POST'])
 def upload():
     if request.method == 'POST':
+        # Check for .ovpn file first
+        if _OVPN in request.files:
+            ovpn_file = request.files.get(_OVPN)
+            filename = os.path.join(application.config['UPLOAD_FOLDER'], secure_filename(ovpn_file.filename))
+            print(f"Save .ovpn file {ovpn_file.filename} into {filename}")
+            ovpn_file.save(filename)
+            return jsonify({'message': f'.ovpn file {ovpn_file.filename} saved'}), 200
 
-        file = None
-
+        # Otherwise, check for individual cert/key files
+        saved_files = []
         for f in _FILES:
             if f in request.files:
-                # check if the post request has the file part
                 file = request.files.get(f)
-                # if user does not select file, browser also
-                # submit a empty part without filename
+                filename = os.path.join(application.config['UPLOAD_FOLDER'], secure_filename(file.filename))
+                print(f"Save file {file.filename} into {filename}")
+                file.save(filename)
+                saved_files.append(file.filename)
 
-        if not file and request.files:
-            # if the user send a file but that one is not supported, return a message with status code 204
-            return jsonify({'message': 'The file not supported'}), 204
+        if not saved_files and request.files:
+            return jsonify({'message': 'No supported file uploaded'}), 204
 
-        filename = os.path.join(application.config['UPLOAD_FOLDER'], secure_filename(file.filename))
-        print("Save file {file} into {path}".format(file=file, path=filename))
-        file.save(filename)
+        return jsonify({'message': f'Files saved: {", ".join(saved_files)}'}), 200
 
-        return jsonify({'message': 'File {} saved'.format(file.filename)}), 200
+
+# Helper function to check if .ovpn file exists
+def ovpn_file_exists():
+    ovpn_path = os.path.join(application.config['UPLOAD_FOLDER'], _OVPN)
+    return os.path.isfile(ovpn_path)
 
 
 def run():

@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/bash -x
 #
 # Start the web server and setup the VPN connection
 
@@ -21,7 +21,7 @@ declare -r UWSGI_CONFIG_FILE=${CLIENT_CONFIG_LOCATION}/openvpnclient.ini
 declare -r OPENVPN_OPTIONS=${STORAGE_LOCATION}/options.json
 
 # Save the OpenVPN configuration in the persistent storage
-declare -r OPENVPN_CONFIG=${STORAGE_LOCATION}/client.ovpn
+declare -r OPENVPN_CONFIG=${STORAGE_LOCATION}client.ovpn
 
 ########################################################################################################################
 # Log to stdout
@@ -105,9 +105,9 @@ function check_files_available(){
     failed=0
     for file in ${REQUIRED_FILES}
     do
-        if [[ ! -f ${STORAGE_LOCATION}/${file} ]]
+        if [[ ! -f ${STORAGE_LOCATION}${file} ]]
         then
-            log "File ${STORAGE_LOCATION}/${file} not found"
+            log "File ${STORAGE_LOCATION}${file} not found"
             failed=1
             break
         fi
@@ -133,21 +133,24 @@ function check_files_available(){
 #   None
 ########################################################################################################################
 function wait_configuration(){
-
     log "Wait until the user uploads the files."
-    # therefore, wait until the user upload the required certification files
     while true; do
-
+        if [[ -s ${OPENVPN_CONFIG} ]]; then
+            log "Found ${OPENVPN_CONFIG}. Proceeding with OpenVPN startup."
+            break
+	else
+	    if [[ -s /share/client.ovpn ]];
+	    then
+	    	cp /share/client.ovpn /data/client.ovpn
+	    fi
+        fi
         check_files_available
-
-        if [[ $? == 0 ]]
-        then
+        if [[ $? == 0 ]]; then
             break
         fi
-
         sleep 5
     done
-    log "All files available!"
+    log "Configuration files available!"
 }
 
 
@@ -156,21 +159,21 @@ init_tun_interface
 # create the config directory if it does not exist
 if [[ ! -d ${STORAGE_LOCATION} ]]
 then
+    log "Creating config directory..."
     mkdir -p ${STORAGE_LOCATION}
 fi
 
-
+# Only generate client.ovpn from options.json if it does not already exist (i.e., not uploaded)
+log "setup_openvpn_config"
 setup_openvpn_config
 
+log "start_webserver"
 # start the web server as background task
 start_webserver &
 
 # wait until the user uploaded the configuration files
+log "wait_configuration"
 wait_configuration
 
-log "Setup the VPN connection with the following OpenVPN configuration."
-
-cat ${OPENVPN_CONFIG}
-
-# try to connect to the server using the used defined configuration
+log "Starting openvpn with config " ${OPENVPN_CONFIG}
 cd ${STORAGE_LOCATION} && openvpn --config ${OPENVPN_CONFIG}
