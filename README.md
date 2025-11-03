@@ -1,8 +1,5 @@
 # Home Assistant OpenVPN Client Add-On
 
-
-# Home Assistant OpenVPN Client Add-On
-
 This is an Add-On for [Home Assistant](https://www.home-assistant.io) that enables your Home Assistant server to tunnel its communication with the world through a secure OpenVPN connection. It is especially useful for users who want to integrate Google Home, Amazon Alexa, or other cloud services with Home Assistant, but do not want to expose their server directly to the internet.
 
 
@@ -72,5 +69,5 @@ This is an Add-On for [Home Assistant](https://www.home-assistant.io) that enabl
 
 ## License & Credits
 
-The initial version of the Dockerfile to install the OpenVPN client was created by [TheSkorm](https://github.com/TheSkorm). This fork of the add-on by [larsklitzke](https://github.com/larsklitzke/homeassistant-openvpn-client) that buildt on that work and added a web interface and Home Assistant integration now provides support for OpenVPN .ovpn configuration files.
+The initial version of the Dockerfile to install the OpenVPN client was created by [TheSkorm](https://github.com/TheSkorm). This fork of the add-on by [larsklitzke](https://github.com/larsklitzke/homeassistant-openvpn-client) that built on that work and added a web interface and Home Assistant integration now provides support for OpenVPN .ovpn configuration files.
 
