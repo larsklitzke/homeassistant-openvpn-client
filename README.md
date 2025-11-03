@@ -1,44 +1,76 @@
 # Home Assistant OpenVPN Client Add-On
 
-This is a Add-On for [Home Assistant](https://www.home-assistant.io) which enables to tunnel the communication of your
-Home Assistant server with the world through a VPN connection.
 
-This Add-On is interesting especially for those of you having a Google Home Mini and/or Amazon Alex integrated into your
-local Home Assistant but don't want to expose it into the world and already have a trustworthy remote server with a ssl
-certificate (acquired e.g. using [Certbot](https://certbot.eff.org/)).
+# Home Assistant OpenVPN Client Add-On
 
-The initial version of the Dockerfile to install the openvpn client was created by [TheSkorm](https://github.com/TheSkorm).
-Thanks for this. Base on his work, I've added the following:
+This is an Add-On for [Home Assistant](https://www.home-assistant.io) that enables your Home Assistant server to tunnel its communication with the world through a secure OpenVPN connection. It is especially useful for users who want to integrate Google Home, Amazon Alexa, or other cloud services with Home Assistant, but do not want to expose their server directly to the internet.
 
-* The Addon-On will now ship with its own website based on [Flask](http://flask.pocoo.org/)
-  in order to upload the certificates.
-* The client OpenVPN configuration is now possible via the Add-On configuration page.
+
+## Features
+
+- Provides a web interface (Flask-based) for uploading VPN configuration files.
+- Supports two configuration methods:
+  - Upload a single `.ovpn` file containing all OpenVPN client configuration and certificates.
+  - Upload individual certificate and key files (`ca.crt`, `client.crt`, `client.key`, `ta.key`).
+- Automatically starts OpenVPN using the uploaded `.ovpn` file, or generates one from Home Assistant options if not provided.
+- Designed to run as a Home Assistant add-on in a Docker container.
+
+
+## How it Works
+
+1. **Upload Configuration:**
+   - Access the web UI at `http://<server>:8090` (or via the Home Assistant sidebar if you use `panel_iframe`).
+   - You can upload either:
+     - A single `.ovpn` file (recommended, as it contains all necessary configuration and certificates), **or**
+     - All required certificate/key files individually (`ca.crt`, `client.crt`, `client.key`, and optionally `ta.key`).
+2. **OpenVPN Startup:**
+   - If a `.ovpn` file is uploaded, it is used directly to start the OpenVPN client.
+   - If not, the add-on will attempt to generate a configuration from Home Assistant options (if configured).
+   - The add-on waits for the necessary files before starting the VPN connection.
+
 
 ## Installation
 
-In order to install the Add-On, you currently have to build the Docker container on the system where the Home Assistant
-instance is running. 
+1. **Build and Install the Add-On:**
+   - SSH into your Home Assistant server:
+     ```sh
+     ssh <user>@<server>
+     ```
+   - Clone this repository into your `/addons` directory:
+     ```sh
+     cd /addons && git clone https://github.com/larsklitzke/homeassistant-openvpn-client.git
+     ```
 
-Therefore, assuming Home Assistant is running at `<server>`, connect to the device using [SSH](https://github.com/hassio-addons/addon-ssh)
-  
-`ssh <user>@<server>`
-
-and clone this repository in `/addons` with
-
-`cd /addons && git clone https://github.com/larsklitzke/homeassistant-openvpn-client.git`
-
-Enable the `OpenVPNClient` by adding a new `panel_iframe` entity  to your `configuration.yaml` with the following entry:
-
-```yaml
-panel_iframe:
-  openvpn:
-    title: OpenVPN
-    icon: mdi:cloud-check
-    url: http://<server>:8090
+2. **Enable the Web UI in Home Assistant:**
+   - Add the following to your `configuration.yaml`:
+     ```yaml
+     panel_iframe:
+       openvpn:
+         title: OpenVPN
+         icon: mdi:cloud-check
+         url: http://<server>:8090
+     ```
+   - Replace `<server>` with the address of your Home Assistant server.
 
 
-```
-with `<server>` as the address of your Home Assistant server.
+3. **Restart Home Assistant:**
+   - After restarting, you can access the add-on from the Home Assistant add-on page. There, you can view the add-on's configuration, README, and logs.
+   - If you have set up the `panel_iframe` as described above, you may see an "OpenVPN" panel in the sidebar for direct access to the web UI. (Note: In some Home Assistant installations, the panel may not appear automatically. You can always access the web UI directly at `http://<server>:8090`.)
+4. **Upload VPN Configuration:**
+   - Open the OpenVPN web UI by visiting `http://<server>:8090` in your browser (or use the sidebar panel if configured).
+   - Upload either a `.ovpn` file or all required certificate/key files as described above.
 
-Restart the Home Assistant instance and afterwards you'll find the `OpenVPN Client` Add-on in the Dashboard where you can configure and start the Add-on. Then, you can visit the OpenVPN website via the `OpenVPN` panel on the left side. There, you can upload the VPN configuration files to connect to your VPN server.
+5. **VPN Connection:**
+   - The add-on will automatically start the OpenVPN client using your uploaded configuration.
+
+## Notes
+
+- If you upload a `.ovpn` file, it will be used directly. If you upload individual files, ensure your Home Assistant options are configured to generate a valid OpenVPN config.
+- The web UI supports both upload methods and provides feedback on upload success.
+- The add-on will not overwrite an uploaded `.ovpn` file.
+- **Configuration Persistence:** To ensure your VPN configuration persists across Home Assistant or container reboots, place your `client.ovpn` file in the `/share/` directory. On startup, the add-on will copy `/share/client.ovpn` to `/data/client.ovpn` if no configuration is present. This is useful for automated deployments or when you want to avoid re-uploading the configuration after every restart.
+
+## License & Credits
+
+The initial version of the Dockerfile to install the OpenVPN client was created by [TheSkorm](https://github.com/TheSkorm). This fork of the add-on by [larsklitzke](https://github.com/larsklitzke/homeassistant-openvpn-client) that buildt on that work and added a web interface and Home Assistant integration now provides support for OpenVPN .ovpn configuration files.
 

@@ -206,6 +206,35 @@
                     </div>
                 </div>
             </div>
+            <br/>
+            <div class="card hoverable">
+                <div class="card-stacked">
+                    <div class="card-content">
+                        <h4>Upload .ovpn configuration file</h4>
+                        <div class="row">
+                            <p class="flow-text">
+                                Alternatively, you can upload a single <i>.ovpn</i> file containing all configuration and certificates.
+                            </p>
+                        </div>
+                        <div class="row">
+                            <div class="col s10 m6 l6 offset-m3 offset-s1 offset-l3">
+                                <form id="ovpn_form" method="post" action="upload/" enctype="multipart/form-data">
+                                    <div class="file-field input-field">
+                                        <div class="btn light-blue">
+                                            <span>.ovpn file</span>
+                                            <input type="file" accept=".ovpn" name="client.ovpn" />
+                                        </div>
+                                        <div class="file-path-wrapper">
+                                            <input placeholder="client.ovpn" class="file-path validate" type="text">
+                                        </div>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <br/>
         </div>
     </div>
 </div>
@@ -222,48 +251,54 @@
         }, 1000);
 
         $("#upload_btn").on("click", function (evt) {
-            $("form input[type='file']").each(function (evt) {
-
-                let $input = $(this)[0];
-
-                // check if file selected
-                if ($input.files.length !== 0) {
-
-                    let $form = $(this).closest('form')[0];
-
-                    let form_data = new FormData();
-                    form_data.append( $input.files[0].name,  $input.files[0]);
-
-                    $.ajax({
-                        // use the action defined by the form this input field belongs to
-                        url: $form.action,
-                        // send via POST
-                        type: 'POST',
-                        // payload is our file
-                        data : form_data,
-
-                        // see https://stackoverflow.com/questions/12755945/jquery-and-html-formdata-returns-uncaught-typeerror-illegal-invocation
-                        processData: false,
-                        contentType: false,
-
-
-                        error: function(jqXHR, status, error){
-                            M.Toast('Failed to upload files due to error: '+error)
-                        },
-                        success: function(data, status, jqXHR){
-                            M.toast({html: data.message});
-                        }
-                    });
-                }
-            })
+            // Handle .ovpn file upload
+            let ovpnInput = $("#ovpn_form input[type='file']")[0];
+            if (ovpnInput && ovpnInput.files.length !== 0) {
+                let form_data = new FormData();
+                form_data.append("client.ovpn", ovpnInput.files[0]);
+                $.ajax({
+                    url: "upload/",
+                    type: 'POST',
+                    data: form_data,
+                    processData: false,
+                    contentType: false,
+                    error: function(jqXHR, status, error){
+                        M.Toast('Failed to upload .ovpn file: '+error)
+                    },
+                    success: function(data, status, jqXHR){
+                        M.toast({html: data.message});
+                    }
+                });
+            } else {
+                // Handle individual file uploads
+                $("form input[type='file']").not("#ovpn_form input[type='file']").each(function (evt) {
+                    let $input = $(this)[0];
+                    if ($input.files.length !== 0) {
+                        let $form = $(this).closest('form')[0];
+                        let form_data = new FormData();
+                        form_data.append($input.files[0].name, $input.files[0]);
+                        $.ajax({
+                            url: $form.action,
+                            type: 'POST',
+                            data : form_data,
+                            processData: false,
+                            contentType: false,
+                            error: function(jqXHR, status, error){
+                                M.Toast('Failed to upload files due to error: '+error)
+                            },
+                            success: function(data, status, jqXHR){
+                                M.toast({html: data.message});
+                            }
+                        });
+                    }
+                });
+            }
         });
 
         $("input[type='text']").on('change', function (evt) {
             //$(this).closest('form').submit();
         });
     });
-
-
 </script>
 
 <!-- Compiled and minified JavaScript -->
